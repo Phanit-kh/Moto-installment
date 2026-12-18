@@ -37,7 +37,7 @@
     .form-group { margin-bottom: 12px; }
     .form-group:last-child { margin-bottom: 0; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
-    
+
     .input-wrap { position: relative; display: flex; align-items: center; }
     input {
       width: 100%;
@@ -53,19 +53,6 @@
     }
     input:focus { border-color: var(--primary); }
     .suffix { position: absolute; right: 14px; font-weight: 600; color: var(--hint); font-size: 15px; }
-
-    .summary-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(2, 132, 199, 0.08);
-      border: 1px solid rgba(2, 132, 199, 0.2);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-top: 12px;
-      font-size: 14px;
-    }
-    .summary-box strong { color: var(--primary); font-size: 16px; }
 
     .table-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -93,7 +80,7 @@
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 6px;
+      margin-top: 12px;
     }
     .btn-copy:active { opacity: 0.9; }
     .toast {
@@ -137,11 +124,6 @@
         <span class="suffix">%</span>
       </div>
     </div>
-
-    <div class="summary-box">
-      <span>ការប្រាក់ក្នុង ១ ខែ (ដំណាក់កាល ១):</span>
-      <strong id="monthlyInterest">23.75$</strong>
-    </div>
   </div>
 
   <div class="card">
@@ -166,7 +148,6 @@
 <div class="toast" id="toast">បានចម្លងរួចរាល់!</div>
 
 <script>
-  // ភ្ជាប់ជាមួយ Telegram WebApp
   if (window.Telegram && window.Telegram.WebApp) {
     const tg = window.Telegram.WebApp;
     tg.ready();
@@ -176,7 +157,6 @@
   const terms = [16, 24, 36, 48, 60];
   const priceInput = document.getElementById('price');
   const rateInput = document.getElementById('rate');
-  const monthlyInterestEl = document.getElementById('monthlyInterest');
   const resultBody = document.getElementById('resultBody');
 
   function formatMoney(num) {
@@ -187,17 +167,13 @@
     const price = parseFloat(priceInput.value) || 0;
     const rate = parseFloat(rateInput.value) || 0;
 
-    // ដំណាក់កាលទី 1: តម្លៃម៉ូតូ * អត្រាការប្រាក់
+    // ដំណាក់កាលទី 1: តម្លៃម៉ូតូ * អត្រាការប្រាក់ (ប្រើផ្ទៃក្នុងសម្រាប់គណនា)
     const step1 = price * (rate / 100);
-    monthlyInterestEl.textContent = formatMoney(step1);
 
     let html = '';
     terms.forEach(months => {
-      // ដំណាក់កាលទី 2: តម្លៃទទួលបានទី 1 * ចំនួនខែ
       const step2 = step1 * months;
-      // ដំណាក់កាលទី 3: តម្លៃទទួលបានទី 2 + តម្លៃម៉ូតូ
       const step3 = step2 + price;
-      // ដំណាក់កាលទី 4: តម្លៃទទួលបានទី 3 / ចំនួនខែ
       const step4 = step3 / months;
 
       html += `
@@ -239,7 +215,6 @@
   priceInput.addEventListener('input', calculate);
   rateInput.addEventListener('input', calculate);
 
-  // គណនាដំបូង
   calculate();
 </script>
 </body>
