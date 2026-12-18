@@ -30,4 +30,192 @@
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    input {
+      width: 100%;
+      padding: 12px 40px 12px 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--primary); }
+    .suffix { position: absolute; right: 14px; font-weight: 600; color: var(--hint); font-size: 15px; }
+
+    .table-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+    th:first-child, td:first-child { text-align: left; }
+    th { font-weight: 600; color: var(--hint); font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+    .monthly-pay { font-weight: 700; color: var(--primary); font-size: 14px; }
+    .term-badge {
+      display: inline-block;
+      background: var(--bg);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .btn-copy {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-copy:active { opacity: 0.9; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>គណនាបង់រំលោះម៉ូតូ</h1>
+    <p>បញ្ចូលតម្លៃម៉ូតូ និងការប្រាក់ ដើម្បីគណនាស្វ័យប្រវត្តិ</p>
+  </div>
+
+  <div class="card">
+    <div class="form-group">
+      <label for="price">តម្លៃម៉ូតូ (USD)</label>
+      <div class="input-wrap">
+        <input type="number" id="price" value="1900" min="0" step="any" inputmode="decimal">
+        <span class="suffix">$</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="rate">អត្រាការប្រាក់ប្រចាំខែ (%)</label>
+      <div class="input-wrap">
+        <input type="number" id="rate" value="1.25" min="0" step="0.01" inputmode="decimal">
+        <span class="suffix">%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-title">
+      <span>តារាងតម្លៃបង់ប្រចាំខែ</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>រយៈពេល</th>
+          <th>ការប្រាក់សរុប</th>
+          <th>សរុបត្រូវបង់</th>
+          <th>បង់ប្រចាំខែ</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+    <button class="btn-copy" onclick="copySummary()">ចម្លងតារាងផ្ញើឱ្យអតិថិជន</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">បានចម្លងរួចរាល់!</div>
+
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+  }
+
+  const terms = [18, 24, 36, 48, 60];
+  const priceInput = document.getElementById('price');
+  const rateInput = document.getElementById('rate');
+  const resultBody = document.getElementById('resultBody');
+
+  function formatMoney(num) {
+    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '$';
+  }
+
+  function calculate() {
+    const price = parseFloat(priceInput.value) || 0;
+    const rate = parseFloat(rateInput.value) || 0;
+
+    // ដំណាក់កាលទី 1: តម្លៃម៉ូតូ * អត្រាការប្រាក់ (ប្រើផ្ទៃក្នុងសម្រាប់គណនា)
+    const step1 = price * (rate / 100);
+
+    let html = '';
+    terms.forEach(months => {
+      const step2 = step1 * months;
+      const step3 = step2 + price;
+      const step4 = step3 / months;
+
+      html += `
+        <tr>
+          <td><span class="term-badge">${months} ខែ</span></td>
+          <td>${formatMoney(step2)}</td>
+          <td>${formatMoney(step3)}</td>
+          <td class="monthly-pay">${formatMoney(step4)}</td>
+        </tr>
+      `;
+    });
+
+    resultBody.innerHTML = html;
+  }
+
+  function copySummary() {
+    const price = parseFloat(priceInput.value) || 0;
+    const rate = parseFloat(rateInput.value) || 0;
+    const step1 = price * (rate / 100);
+
+    let text = `🛵 តារាងបង់រំលោះម៉ូតូ\n`;
+    text += `• តម្លៃម៉ូតូ: ${formatMoney(price)}\n`;
+    text += `• ការប្រាក់: ${rate}%/ខែ\n`;
+    text += `--------------------\n`;
+
+    terms.forEach(months => {
+      const step3 = (step1 * months) + price;
+      const step4 = step3 / months;
+      text += `▪️ ${months} ខែ : បង់ ${formatMoney(step4)}/ខែ\n`;
+    });
+
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  }
+
+  priceInput.addEventListener('input', calculate);
+  rateInput.addEventListener('input', calculate);
+
+  calculate();
+</script>
+</body>
+</html>
